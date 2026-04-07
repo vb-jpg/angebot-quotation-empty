@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Angebot / Quotation — Quote Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@600;700&display=swap');
+:root{
+  --blue:#1B6CA8;--blue2:#2E9BE0;--dark:#1C1C1E;--gray:#8E8E93;
+  --line:#E5E5EA;--green:#30D158;--orange:#FF9F0A;--del:#FF453A;--gold:#C9A84C;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:#E8ECF0;color:var(--dark);}
+
+/* ── EDITOR BAR ── */
+.editor{background:#1C1C1E;border-bottom:1px solid #333;position:sticky;top:0;z-index:100;}
+.editor-top{display:flex;align-items:center;gap:0;padding:9px 20px;border-bottom:1px solid #2C2C2E;flex-wrap:wrap;gap:8px;}
+.logo-bar{display:flex;align-items:center;gap:10px;}
+.logo-bar img{height:30px;filter:brightness(0) invert(1) brightness(0.75);}
+.logo-bar-name{font-size:10px;color:#555;text-transform:uppercase;letter-spacing:2px;}
+.lang-switcher{display:flex;background:#2C2C2E;border-radius:6px;overflow:hidden;}
+.lang-btn{padding:5px 14px;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;border:none;cursor:pointer;color:#6E6E73;background:transparent;letter-spacing:0.5px;}
+.lang-btn.active{background:var(--blue2);color:white;}
+.btns-right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.btn-save{background:#1A3A00;border:1px solid #3A7A00;color:#80E040;padding:6px 13px;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;border-radius:5px;cursor:pointer;white-space:nowrap;}
+.btn-load{background:#001A3A;border:1px solid #003A7A;color:#60B0F0;padding:6px 13px;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;border-radius:5px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;}
+.btn-print{background:var(--blue2);color:white;border:none;padding:7px 18px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;border-radius:5px;cursor:pointer;white-space:nowrap;}
+.btn-print:hover{opacity:0.85;}
+
+.editor-fields{padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+.ef{display:flex;flex-direction:column;gap:4px;}
+.ef label{font-size:10px;color:#8E8E93;text-transform:uppercase;letter-spacing:1.5px;}
+.ef input,.ef select{background:#2C2C2E;border:1px solid #3A3A3C;color:#F2F2F7;padding:6px 10px;font-family:'Inter',sans-serif;font-size:13px;border-radius:4px;outline:none;}
+.ef input:focus{border-color:var(--blue2);}
+.w80 input{width:80px;} .w100 input{width:100px;} .w120 input{width:120px;}
+.w160 input{width:160px;} .w200 input{width:200px;}
+.w240 input,.w240 select{width:240px;}
+
+.margin-block{background:#0E1A00;border:1px solid #3A5A00;border-radius:5px;padding:7px 12px;display:flex;flex-direction:column;gap:3px;}
+.margin-block label{color:#8FD040!important;}
+.margin-block input{background:#1A2800!important;border-color:#4A7A00!important;color:#B0F060!important;width:80px;}
+.margin-hint{font-size:10px;color:#3A5A00;}
+.profit-box{background:#0A1A00;border:1px solid #2A4A00;border-radius:5px;padding:7px 12px;font-size:11px;line-height:1.8;min-width:180px;}
+.profit-box .pb-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#3A6A00;margin-bottom:2px;}
+.profit-box .pb-val{font-size:14px;font-weight:700;color:#90E040;}
+.profit-box .pb-det{font-size:10px;color:#4A8A00;}
+#saveMsg{display:none;background:#1A3A00;color:#80E040;font-size:12px;padding:5px 20px;border-bottom:1px solid #2A5A00;}
+
+/* ── PAGE / DOC ── */
+.page-wrap{display:flex;justify-content:center;padding:32px 16px;}
+.doc{background:white;width:794px;font-family:'Inter',sans-serif;color:var(--dark);box-shadow:0 4px 32px rgba(0,0,0,0.13);}
+
+/* LETTERHEAD */
+.lh{background:#fff;border-bottom:2px solid var(--blue);padding:16px 40px 12px;display:flex;justify-content:space-between;align-items:center;}
+.lh-left{display:flex;align-items:center;gap:16px;}
+.lh-logo{height:76px;width:auto;object-fit:contain;}
+.lh-divider{width:1px;height:52px;background:#D0E0F0;}
+.lh-tagline{font-size:9px;color:#5080A0;text-transform:uppercase;letter-spacing:2.5px;line-height:2;}
+.lh-company-name{font-family:'Playfair Display',serif;font-size:20px;color:var(--dark);}
+.lh-contacts{text-align:right;font-size:9.5px;color:#666;line-height:1.85;}
+.lh-contacts strong{color:var(--dark);font-size:11px;display:block;margin-bottom:1px;}
+
+/* DOC BODY */
+.doc-body{padding:24px 40px 32px;}
+.doc-header-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;}
+.doc-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--blue);margin-bottom:3px;}
+.doc-subtitle{font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:2px;}
+.doc-meta-table{font-size:11px;color:var(--gray);}
+.doc-meta-table td{padding:2px 0 2px 16px;}
+.doc-meta-table td:first-child{color:var(--dark);font-weight:500;}
+
+.client-block{background:#F4F8FF;border-left:4px solid var(--blue);padding:10px 14px;margin-bottom:18px;}
+.client-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--gray);margin-bottom:2px;}
+.client-name{font-size:14px;font-weight:600;color:var(--dark);}
+.client-ref{font-size:11px;color:var(--gray);margin-top:1px;}
+
+/* ── ITEMS TABLE — INLINE EDITABLE ── */
+.items-wrap{overflow-x:auto;margin-bottom:4px;}
+.doc-items-tbl{width:100%;border-collapse:collapse;min-width:600px;table-layout:fixed;}
+.doc-items-tbl thead tr{border-bottom:2px solid var(--blue);}
+.doc-items-tbl th{font-size:8.5px;text-transform:uppercase;letter-spacing:1.5px;color:var(--gray);font-weight:500;padding:0 4px 7px;text-align:left;}
+.doc-items-tbl th.r{text-align:right;}
+.doc-items-tbl td{padding:2px 2px;vertical-align:middle;border-bottom:1px solid #F0EDE6;position:relative;overflow:hidden;}
+.doc-items-tbl td input.cell{position:relative;z-index:2;}
+.doc-items-tbl tr:nth-child(even) td{background:#FAFBFD;}
+
+/* Inline inputs inside doc table */
+.doc-items-tbl textarea.cell{border:none;border-bottom:1px dashed #D0D8E8;background:transparent;color:var(--dark);padding:5px 4px;font-family:'Inter',sans-serif;font-size:11px;width:100%;box-sizing:border-box;outline:none;border-radius:0;resize:none;overflow:hidden;min-height:24px;line-height:1.4;vertical-align:top;display:block;}
+.doc-items-tbl textarea.cell:focus{background:#EEF4FF;border-bottom:1px solid var(--blue);}
+@media print{.doc-items-tbl textarea.cell{border:none;border-bottom:1px dashed #D0D8E8;background:transparent;color:var(--dark);padding:5px 4px;font-family:'Inter',sans-serif;font-size:11px;width:100%;box-sizing:border-box;outline:none;border-radius:0;resize:none;overflow:hidden;min-height:24px;line-height:1.4;vertical-align:top;display:block;}}
+.doc-items-tbl input.cell{width:100%;box-sizing:border-box;border:none;border-bottom:1px dashed #D0D8E8;background:transparent;color:var(--dark);padding:5px 4px;font-family:'Inter',sans-serif;font-size:11px;outline:none;border-radius:0;}
+.doc-items-tbl input.cell:focus{background:#EEF4FF;border-bottom:1px solid var(--blue);}
+.doc-items-tbl input.cell.r{text-align:right;width:100%;box-sizing:border-box;}
+.doc-items-tbl input.cell.c{text-align:center;width:100%;box-sizing:border-box;}
+.cell-num{font-size:10px;color:var(--gray);text-align:center;width:26px;padding:5px 2px;}
+.cell-sell{font-size:11px;color:var(--blue);text-align:right;padding:5px 4px;white-space:nowrap;}
+.cell-wt{font-size:11px;color:#666;text-align:right;padding:5px 4px;white-space:nowrap;}
+.cell-total{font-size:11px;font-weight:600;color:var(--dark);text-align:right;padding:5px 4px;white-space:nowrap;}
+.btn-del-cell{background:none;border:none;color:#CCC;cursor:pointer;font-size:14px;padding:0 3px;line-height:1;}
+.btn-del-cell:hover{color:var(--del);}
+.btn-add-inline{background:none;border:1px dashed #C8D8E8;color:#90A8C0;padding:6px 16px;
+  font-family:'Inter',sans-serif;font-size:11px;border-radius:3px;cursor:pointer;margin:6px 0 12px;width:100%;}
+.btn-add-inline:hover{border-color:var(--blue2);color:var(--blue2);}
+
+/* TOTALS */
+.totals-section{display:flex;justify-content:flex-end;margin-bottom:16px;}
+.totals-box{width:280px;}
+.tot-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:var(--gray);}
+.tot-discount{color:#27AE60;} .tot-tax{color:#E67E22;}
+.tot-transport{color:var(--blue);} .tot-minorder{color:var(--del);} .tot-margin{color:var(--gold);}
+.tot-final{display:flex;justify-content:space-between;font-size:17px;font-weight:700;border-top:2px solid var(--blue);padding-top:8px;margin-top:6px;color:var(--blue);}
+
+/* INFO GRID */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.info-item{background:#F4F8FF;padding:9px 12px;border-radius:2px;border:1px solid #D8E8F8;}
+.info-item-label{font-size:8.5px;text-transform:uppercase;letter-spacing:2px;color:var(--gray);margin-bottom:2px;}
+.info-item-val{font-size:11.5px;font-weight:500;color:var(--dark);}
+
+/* NOTICES — always visible */
+.notices-block{margin-bottom:14px;}
+.notice{font-size:10px;color:#555;line-height:1.7;padding:8px 12px;margin-bottom:7px;border-radius:2px;}
+.notice-minorder{background:#FFF5E0;border-left:3px solid var(--gold);}
+.notice-sanction{background:#FFF0F0;border-left:3px solid var(--del);}
+
+/* SIGNATURES */
+.sig-block{display:flex;justify-content:space-between;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);}
+.sig-col{width:44%;}
+.sig-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--gray);margin-bottom:24px;}
+.sig-line{border-top:1px solid #CCC;padding-top:4px;font-size:9.5px;color:var(--gray);}
+
+/* BANK */
+.bank-block{margin-top:14px;padding:9px 13px;background:#F4F8FF;border:1px solid #D8E8F8;border-radius:2px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.bank-label{font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--gray);margin-bottom:3px;}
+.bank-name{font-size:10.5px;font-weight:600;color:var(--dark);}
+.bank-row{font-size:10px;color:#444;line-height:1.8;}
+.bank-row span{font-family:'Courier New',monospace;color:var(--blue);font-size:10px;}
+.doc-footer{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;font-size:8.5px;color:#BBB;}
+
+/* PRINT */
+@media print{
+  .editor,#saveMsg{display:none!important;}
+  .btn-del-cell,.btn-add-inline{display:none!important;}
+  body{background:white;}
+  .page-wrap{padding:0;display:block;}
+  .doc{box-shadow:none;width:100%;min-height:auto;}
+  .doc-body{padding:18px 30px 24px;}
+  .lh{padding:14px 30px;}
+  .tot-margin{display:none!important;}
+  .doc-items-tbl textarea.cell{border:none;border-bottom:1px dashed #D0D8E8;background:transparent;color:var(--dark);padding:5px 4px;font-family:'Inter',sans-serif;font-size:11px;width:100%;outline:none;border-radius:0;resize:none;overflow:hidden;min-height:24px;line-height:1.4;vertical-align:top;display:block;box-sizing:border-box;position:relative;z-index:1;}
+.doc-items-tbl textarea.cell:focus{background:#EEF4FF;border-bottom:1px solid var(--blue);}
+@media print{.doc-items-tbl textarea.cell{border-bottom:none!important;background:transparent!important;}}
+.doc-items-tbl input.cell{width:100%;box-sizing:border-box;border:none;border-bottom:1px dashed #D0D8E8;background:transparent;color:var(--dark);padding:5px 4px;font-family:'Inter',sans-serif;font-size:11px;outline:none;border-radius:0;}
+  .doc-items-tbl td.cell-desc{white-space:normal!important;word-break:break-word;}
+  .col-cost{display:none!important;}
+  @page{margin:0;size:A4;}
+
+}
+</style>
+</head>
+<body>
+
+<!-- ══ EDITOR BAR ══ -->
+<div class="editor">
+  <div class="editor-top">
+    <div class="logo-bar">
+      <div style="font-size:13px;font-weight:600;color:#ccc;font-family:'Inter',sans-serif;">📄 Quote Generator</div>
+    </div>
+    <div class="lang-switcher">
+      <button class="lang-btn" onclick="setLang('de')">DE</button>
+      <button class="lang-btn active" onclick="setLang('en')">EN</button>
+    </div>
+    <div class="btns-right">
+      <button class="btn-save" onclick="saveKP()">💾 Save Quote</button>
+      <label class="btn-load">📂 Load Quote<input type="file" id="fileInput" accept=".json" onchange="loadKP(event)" style="display:none"></label>
+      <button class="btn-print" onclick="printPDF()">⬇ PDF</button>
+    </div>
+  </div>
+  <div id="saveMsg"></div>
+
+  <div class="editor-fields">
+    <div class="ef w240"><label>Customer / Client</label><input id="eClient" value="ABC Trading Ltd." oninput="render()"></div>
+    <div class="ef w160"><label>Ref. No.</label><input id="eClientRef" value="" placeholder="необязательно" oninput="render()"></div>
+    <div class="ef w120"><label>Angebot-Nr.</label><input id="eNumber" value="ANG-2026-001" oninput="render()"></div>
+    <div class="ef w80"><label>Validity (days)</label><input id="eValidity" type="number" value="30" min="1" oninput="render()"></div>
+    <div class="ef w160"><label>Lieferzeit</label><input id="eDelivery" value="2–4 Wochen/Weeks" oninput="render()"></div>
+    <div class="ef w80"><label>Discount %</label><input id="eDiscount" type="number" value="0" min="0" max="100" oninput="render()"></div>
+    <div class="ef w80"><label>MwSt %</label><input id="eTax" type="number" value="19" min="0" oninput="render()"></div>
+    <div class="ef"><label>Валюта</label>
+      <select id="eCurrency" onchange="render()" style="width:85px">
+        <option value="€">€ EUR</option><option value="$">$ USD</option>
+        <option value="£">£ GBP</option><option value="CHF">CHF</option>
+      </select>
+    </div>
+    <div class="ef w100"><label>P&H Cost</label><input id="eTransport" type="number" value="0" min="0" oninput="render()"></div>
+    <div class="ef w100"><label>Min. Order</label><input id="eMinOrder" type="number" value="250" min="0" oninput="render()"></div>
+    <div class="ef w80"><label>Surcharge</label><input id="eMinFee" type="number" value="25" min="0" oninput="render()"></div>
+    <div class="margin-block">
+      <label>🟢 Markup %</label>
+      <input id="eMargin" type="number" value="0" min="0" step="1" oninput="render()">
+      <div class="margin-hint">Cost × (1+%) = price · not in PDF</div>
+    </div>
+    <div class="profit-box">
+      <div class="pb-label">Profit (not in PDF)</div>
+      <div class="pb-val" id="vProfit">—</div>
+      <div class="pb-det" id="vProfitDet"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DOCUMENT ══ -->
+<div class="page-wrap">
+<div class="doc">
+
+  <!-- LETTERHEAD -->
+  <div class="lh">
+    <div class="lh-left">
+      <div class="lh-company-name" id="vLhCompany">Your Company Name</div>
+      <div class="lh-divider"></div>
+      <div class="lh-tagline" id="vLhTagline">Your Tagline</div>
+    </div>
+    <div class="lh-contacts" id="vLhContacts"></div>
+  </div>
+
+  <div class="doc-body">
+
+    <!-- HEADER ROW -->
+    <div class="doc-header-row">
+      <div>
+        <div class="doc-title" id="vDocTitle">Angebot</div>
+        <div class="doc-subtitle" id="vDocSubtitle">Angebotsnummer</div>
+      </div>
+      <div><table class="doc-meta-table"><tbody id="vDocMeta"></tbody></table></div>
+    </div>
+
+    <!-- CLIENT -->
+    <div class="client-block">
+      <div class="client-label" id="vClientLabel">An</div>
+      <div class="client-name" id="vClientName"></div>
+      <div class="client-ref" id="vClientRef"></div>
+    </div>
+
+    <!-- ITEMS TABLE — INLINE EDITABLE -->
+    <div class="items-wrap">
+      <table class="doc-items-tbl">
+        <thead><tr id="vItemsHead"></tr></thead>
+        <tbody id="vItemsBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-inline" onclick="addRow()" id="vBtnAdd">+ Position hinzufügen / Add position</button>
+
+    <!-- TOTALS -->
+    <div class="totals-section">
+      <div class="totals-box" id="vTotals"></div>
+    </div>
+
+    <!-- INFO GRID -->
+    <div class="info-grid" id="vInfoGrid"></div>
+
+    <!-- NOTICES — always visible -->
+    <div class="notices-block" id="vNotices"></div>
+
+    <!-- SIGNATURES -->
+    <div class="sig-block">
+      <div class="sig-col">
+        <div class="sig-label" id="vSigLabel1">Aussteller</div>
+        <div class="sig-line" id="vSigLine1">Unterschrift · Datum</div>
+      </div>
+      <div class="sig-col">
+        <div class="sig-label" id="vSigLabel2">Bestätigung / Stempel</div>
+        <div class="sig-line" id="vSigLine2">Stempel · Datum</div>
+      </div>
+    </div>
+
+    <!-- BANK -->
+    <div class="bank-block">
+      <div>
+        <div class="bank-label" id="vBankLabel">Bankverbindung / Bank Details</div>
+        <div class="bank-name" id="vBankCompany">Your Company · Your Bank</div>
+      </div>
+      <div class="bank-row" id="vBankInfo">
+        IBAN &nbsp;<span>DE00 0000 0000 0000 0000 00</span>
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        BIC &nbsp;<span>XXXXXXXX</span>
+      </div>
+    </div>
+
+    <div class="doc-footer">
+      <span id="vFooterL"></span>
+      <span id="vFooterR"></span>
+    </div>
+
+  </div><!-- doc-body -->
+</div><!-- doc -->
+</div><!-- page-wrap -->
+
+<script>
+// ── TRANSLATIONS ──────────────────────────────────────────────────────
+const T = {
+  de:{
+    docTitle:"Angebot", docSubtitle:"Angebotsnummer",
+    clientLabel:"An", btnAdd:"+ Position hinzufügen",
+    colPos:"Pos.", colDesc:"Bezeichnung", colArt:"Art.-Nr.", colMfr:"Hersteller",
+    colQty:"Menge", colUnit:"Einh.", colPrice:"Einzelpreis (netto)", colTotal:"Gesamtpreis (netto)",
+    subtotal:"Zwischensumme", discount:"Rabatt", transport:"Packing and handling cost",
+    minFee:"Mindermengenzuschlag", tax:"MwSt.", grandTotal:"Gesamtbetrag",
+    labelDelivery:"Lieferzeit", labelValidity:"Gültig bis",
+    labelPayment:"Zahlungsbedingungen", paymentVal:"30 Tage netto",
+    labelIncoterm:"Lieferbedingung", incotermVal:"EXW Offenburg",
+    noticeMinOrder:(fee,min,cur)=>`⚠ Mindermengenzuschlag: Bei Bestellungen unter ${min} ${cur} wird ein Zuschlag von ${fee} ${cur} erhoben.`,
+    noticeSanction:`🚫 Exportkontrolle: Der Käufer bestätigt, dass die gelieferten Waren nicht in Länder weiterverkauft werden, die internationalen Sanktionen unterliegen (EU, UN, USA). Ein Verstoß führt zur sofortigen Auftragsstornierung.`,
+    sigLabel1:"Aussteller", sigLine1:"Unterschrift · Datum",
+    sigLabel2:"Bestätigung / Stempel", sigLine2:"Stempel · Datum",
+    bankLabel:"Bankverbindung", totalWeight:"Gesamtgewicht", dateLabel:"Datum", validityLabel:"Gültig bis",
+    clientRefLabel:"Ihre Referenz", tagline:"Ihr Partner für Qualitätsprodukte"
+  },
+  en:{
+    docTitle:"Quotation", docSubtitle:"Quote Number",
+    clientLabel:"To", btnAdd:"+ Add position",
+    colPos:"No.", colDesc:"Description", colArt:"Art. No.", colMfr:"Manufacturer",
+    colQty:"Qty", colUnit:"Unit", colPrice:"Unit Price (excl. VAT)", colTotal:"Total (excl. VAT)",
+    subtotal:"Subtotal", discount:"Discount", transport:"Packing and handling cost",
+    minFee:"Small order surcharge", tax:"VAT", grandTotal:"Grand Total",
+    labelDelivery:"Lead Time", labelValidity:"Quote Valid Until",
+    labelPayment:"Payment Terms", paymentVal:"30 days net",
+    labelIncoterm:"Incoterm", incotermVal:"EXW Offenburg",
+    noticeMinOrder:(fee,min,cur)=>`⚠ Minimum order surcharge: Orders below ${min} ${cur} are subject to a small order fee of ${fee} ${cur}.`,
+    noticeSanction:`🚫 Export Control: The buyer confirms that the supplied goods will not be resold to countries subject to international sanctions (EU, UN, USA). Violation results in immediate order cancellation.`,
+    sigLabel1:"Issued by", sigLine1:"Signature · Date",
+    sigLabel2:"Confirmation / Stamp", sigLine2:"Stamp · Date",
+    bankLabel:"Bank Details", totalWeight:"Total Weight", dateLabel:"Date", validityLabel:"Valid until",
+    clientRefLabel:"Your reference", tagline:"Your Partner for Quality Products"
+  }
+};
+
+// ── STATE ──────────────────────────────────────────────────────────────
+let lang = 'en';
+let rows = [
+  {name:"Produkt A", artnr:"VBN-001", mfr:"", qty:10, unit:"Stk/pcs", cost:45.00, weight:0},
+  {name:"Produkt B", artnr:"VBN-002", mfr:"", qty:5,  unit:"Stk/pcs", cost:120.00, weight:0},
+  {name:"Dienstleistung / Service", artnr:"", mfr:"", qty:2, unit:"h", cost:80.00, weight:0},
+];
+
+// ── HELPERS ────────────────────────────────────────────────────────────
+function fmt(n){return new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0);}
+function today(){return new Date().toLocaleDateString('de-DE');}
+function addDays(n){const d=new Date();d.setDate(d.getDate()+(parseInt(n)||30));return d.toLocaleDateString('de-DE');}
+function v(id){return document.getElementById(id);}
+function gv(id){const el=v(id);return el?el.value:'';}
+function gn(id){return parseFloat(gv(id))||0;}
+
+function autoResize(el){
+  el.style.height='auto';
+  el.style.height=el.scrollHeight+'px';
+}
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.textContent===l.toUpperCase()));
+  render();
+}
+
+function addRow(){
+  if(rows.length>=100){alert('Maximum 100 positions');return;}
+  rows.push({name:'',artnr:'',qty:1,unit:'Stk/pcs',mfr:'',cost:0,weight:0});
+  render();
+}
+function delRow(i){rows.splice(i,1);render();}
+
+// ── MAIN RENDER ────────────────────────────────────────────────────────
+function render(){
+  const t=T[lang];
+  const client=gv('eClient'), clientRef=gv('eClientRef'), number=gv('eNumber');
+  const validity=gn('eValidity'), delivery=gv('eDelivery');
+  const discount=gn('eDiscount'), tax=gn('eTax');
+  const transport=gn('eTransport'), minOrder=gn('eMinOrder'), minFee=gn('eMinFee');
+  const margin=gn('eMargin'), cur=gv('eCurrency')||'€';
+  const k=1+margin/100;
+
+  // LH
+  v('vLhTagline').textContent=t.tagline;
+  v('vLhCompany').textContent=gv('eCompany')||'Your Company';
+  v('vLhContacts').innerHTML='<strong>'+gv('eCompany')+'</strong>'+gv('eCity')+'<br>'+gv('eContact');
+
+  // Header
+  v('vDocTitle').textContent=t.docTitle;
+  // subtitle removed
+  if(v('vDocSubtitle')) v('vDocSubtitle').style.display='none';
+  v('vClientLabel').textContent=t.clientLabel;
+  v('vClientName').textContent=client;
+  v('vClientRef').textContent=clientRef?t.clientRefLabel+': '+clientRef:'';
+  v('vDocMeta').innerHTML=
+    '<tr><td>'+t.docTitle+'-Nr.:</td><td>'+number+'</td></tr>'+
+    '<tr><td>'+t.dateLabel+':</td><td>'+today()+'</td></tr>'+
+    '<tr><td>'+t.validityLabel+':</td><td>'+addDays(validity)+'</td></tr>';
+
+  // Items head
+  v('vItemsHead').innerHTML=
+    '<th style="width:30px" class="r">#</th>'+
+    '<th style="min-width:160px">'+t.colDesc+'</th>'+
+    '<th style="width:90px">'+t.colArt+'</th>'+
+    '<th style="width:100px">'+t.colMfr+'</th>'+
+    '<th class="r" style="width:55px">'+t.colQty+'</th>'+
+    '<th style="width:55px">'+t.colUnit+'</th>'+
+    '<th class="r" style="width:70px">kg/pc</th>'+
+    '<th class="r" style="width:70px">Total kg</th>'+
+    '<th class="r col-cost" style="width:90px">Einkauf</th>'+
+    '<th class="r" style="width:100px">'+t.colPrice+'</th>'+
+    '<th class="r" style="width:100px">'+t.colTotal+'</th>'+
+    '<th style="width:24px"></th>';
+
+  // Items body — inline editable
+  let costTotal=0, sellTotal=0, bodyHTML='';
+  rows.forEach((row,i)=>{
+    const sell=row.cost*k, line=(row.qty||0)*sell;
+    sellTotal+=line; costTotal+=(row.qty||0)*row.cost;
+    bodyHTML+=`<tr>
+      <td class="cell-num">${i+1}</td>
+      <td><textarea class="cell" rows="1" placeholder="${t.colDesc}" oninput="rows[${i}].name=this.value;autoResize(this)">${row.name.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
+      <td><textarea class="cell" rows="1" placeholder="Art.-Nr." oninput="rows[${i}].artnr=this.value;autoResize(this)">${(row.artnr||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea></td>
+      <td><textarea class="cell" rows="1" placeholder="${t.colMfr}" oninput="rows[${i}].mfr=this.value;autoResize(this)">${(row.mfr||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea></td>
+      <td><input class="cell c" type="number" value="${row.qty}" min="0" oninput="rows[${i}].qty=parseFloat(this.value)||0;renderTotals()"></td>
+      <td><input class="cell" value="${row.unit}" placeholder="Stk" oninput="rows[${i}].unit=this.value"></td>
+      <td><input class="cell r" type="number" value="${row.weight||0}" min="0" step="0.001" oninput="rows[${i}].weight=parseFloat(this.value)||0;renderTotals()"></td>
+      <td class="cell-wt">${fmt((row.qty||0)*(row.weight||0))} kg</td>
+      <td class="col-cost"><input class="cell r" type="number" value="${row.cost}" min="0" step="0.01" oninput="rows[${i}].cost=parseFloat(this.value)||0;renderTotals()"></td>
+      <td class="cell-sell">${fmt(sell)} ${cur}</td>
+      <td class="cell-total">${fmt(line)} ${cur}</td>
+      <td><button class="btn-del-cell" onclick="delRow(${i})" title="Delete">×</button></td>
+    </tr>`;
+  });
+  v('vItemsBody').innerHTML=bodyHTML;
+  v('vBtnAdd').textContent=t.btnAdd;
+  setTimeout(()=>document.querySelectorAll('textarea.cell').forEach(autoResize),0);
+
+  // Totals & rest
+  renderTotals();
+
+  // Info grid
+  v('vInfoGrid').innerHTML=
+    '<div class="info-item"><div class="info-item-label">'+t.labelDelivery+'</div><div class="info-item-val">'+delivery+'</div></div>'+
+    '<div class="info-item"><div class="info-item-label">'+t.labelValidity+'</div><div class="info-item-val">'+addDays(validity)+'</div></div>'+
+    '<div class="info-item"><div class="info-item-label">'+t.labelPayment+'</div><div class="info-item-val">'+t.paymentVal+'</div></div>'+
+    '<div class="info-item"><div class="info-item-label">'+t.labelIncoterm+'</div><div class="info-item-val">'+t.incotermVal+'</div></div>';
+
+  // Notices — ALWAYS visible
+  let notices='';
+  notices+='<div class="notice notice-minorder">'+t.noticeMinOrder(fmt(minFee),fmt(minOrder),cur)+'</div>';
+  notices+='<div class="notice notice-sanction">'+t.noticeSanction+'</div>';
+  v('vNotices').innerHTML=notices;
+
+  // Sigs, bank, footer
+  v('vSigLabel1').textContent=t.sigLabel1; v('vSigLine1').textContent=t.sigLine1;
+  v('vSigLabel2').textContent=t.sigLabel2; v('vSigLine2').textContent=t.sigLine2;
+  v('vBankLabel').textContent=t.bankLabel;
+  v('vFooterL').textContent=gv('eCompany')+' · '+gv('eCity');
+  v('vFooterR').textContent=number+' · '+today();
+}
+
+function renderTotals(){
+  const t=T[lang];
+  const discount=gn('eDiscount'), tax=gn('eTax');
+  const transport=gn('eTransport'), minOrder=gn('eMinOrder'), minFee=gn('eMinFee');
+  const margin=gn('eMargin'), cur=gv('eCurrency')||'€';
+  const k=1+margin/100;
+
+  let costTotal=0, sellTotal=0, weightTotal=0;
+  rows.forEach(row=>{
+    sellTotal+=(row.qty||0)*row.cost*k;
+    costTotal+=(row.qty||0)*row.cost;
+    weightTotal+=(row.qty||0)*(row.weight||0);
+  });
+
+  // update sell/total cells in table
+  const trs=v('vItemsBody').rows;
+  rows.forEach((row,i)=>{
+    if(trs[i]){
+      const sell=row.cost*k, line=(row.qty||0)*sell;
+      const cells=trs[i].cells;
+      const wt=(row.qty||0)*(row.weight||0);
+      if(cells[7]) cells[7].textContent=fmt(wt)+' kg';
+      if(cells[9]) cells[9].textContent=fmt(sell)+' '+cur;
+      if(cells[10]) cells[10].textContent=fmt(line)+' '+cur;
+    }
+  });
+
+  const applyMin=minOrder>0&&minFee>0&&sellTotal<minOrder&&sellTotal>0;
+  const minFeeAmt=applyMin?minFee:0;
+  const discAmt=sellTotal*discount/100;
+  const afterDisc=sellTotal-discAmt;
+  const taxBase=afterDisc+transport+minFeeAmt;
+  const taxAmt=taxBase*tax/100;
+  const grand=taxBase+taxAmt;
+  const profit=afterDisc-costTotal;
+  const mPct=costTotal>0?profit/costTotal*100:0;
+
+  let h='<div class="tot-row"><span>'+t.subtotal+'</span><span>'+fmt(sellTotal)+' '+cur+'</span></div>';
+  if(weightTotal>0) h='<div class="tot-row"><span>⚖ '+t.totalWeight+'</span><span>'+fmt(weightTotal)+' kg</span></div>'+h;
+  if(margin>0) h+='<div class="tot-row tot-margin"><span>Aufschlag ('+margin+'%)</span><span>+'+fmt(sellTotal-costTotal)+' '+cur+'</span></div>';
+  if(discount>0) h+='<div class="tot-row tot-discount"><span>'+t.discount+' ('+discount+'%)</span><span>−'+fmt(discAmt)+' '+cur+'</span></div>';
+  if(transport>0) h+='<div class="tot-row tot-transport"><span>'+t.transport+'</span><span>+'+fmt(transport)+' '+cur+'</span></div>';
+  if(minFeeAmt>0) h+='<div class="tot-row tot-minorder"><span>'+t.minFee+'</span><span>+'+fmt(minFeeAmt)+' '+cur+'</span></div>';
+  if(tax>0) h+='<div class="tot-row tot-tax"><span>'+t.tax+' ('+tax+'%)</span><span>+'+fmt(taxAmt)+' '+cur+'</span></div>';
+  h+='<div class="tot-final"><span>'+t.grandTotal+'</span><span>'+fmt(grand)+' '+cur+'</span></div>';
+  v('vTotals').innerHTML=h;
+
+  v('vProfit').textContent=fmt(profit)+' '+cur;
+  v('vProfitDet').innerHTML='Cost: '+fmt(costTotal)+' '+cur+'<br>Markup: '+mPct.toFixed(1)+'%';
+}
+
+// ── SAVE / LOAD ────────────────────────────────────────────────────────
+function getState(){
+  return{version:1,savedAt:new Date().toISOString(),
+    company:gv('eCompany'),city:gv('eCity'),contact:gv('eContact'),
+    client:gv('eClient'),clientRef:gv('eClientRef'),number:gv('eNumber'),
+    validity:gv('eValidity'),delivery:gv('eDelivery'),
+    discount:gv('eDiscount'),tax:gv('eTax'),currency:gv('eCurrency'),
+    transport:gv('eTransport'),minOrder:gv('eMinOrder'),minFee:gv('eMinFee'),
+    margin:gv('eMargin'),lang:lang,rows:rows.map(r=>({...r}))};
+}
+function applyState(s){
+  const set=(id,val)=>{const el=v(id);if(el&&val!==undefined)el.value=val;};
+  set('eCompany',s.company);set('eCity',s.city);set('eContact',s.contact);
+  set('eClient',s.client);set('eClientRef',s.clientRef);set('eNumber',s.number);
+  set('eValidity',s.validity);set('eDelivery',s.delivery);
+  set('eDiscount',s.discount);set('eTax',s.tax);set('eCurrency',s.currency);
+  set('eTransport',s.transport);set('eMinOrder',s.minOrder);set('eMinFee',s.minFee);
+  set('eMargin',s.margin);
+  if(s.rows&&Array.isArray(s.rows))rows=s.rows.map(r=>({...r}));
+  if(s.lang){lang=s.lang;document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.textContent===lang.toUpperCase()));}
+}
+function saveKP(){
+  const s=getState();
+  const fname=(gv('eNumber')+'_'+gv('eClient')+'_'+new Date().toISOString().slice(0,10)).replace(/[^a-zA-Z0-9_\-\.]/g,'_')+'.json';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));
+  a.download=fname;a.click();URL.revokeObjectURL(a.href);
+  showMsg('✅ Сохранено: '+fname);
+}
+function loadKP(evt){
+  const file=evt.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{const s=JSON.parse(e.target.result);applyState(s);render();showMsg('📂 Загружено: '+file.name);}
+    catch(err){showMsg('❌ Ошибка: '+err.message);}
+  };
+  reader.readAsText(file);evt.target.value='';
+}
+function showMsg(txt){
+  const el=v('saveMsg');el.textContent=txt;el.style.display='block';
+  clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',5000);
+}
+
+render();
+</script>
+
+<script>
+
+
+function printPDF() {
+  // Step 1: sync all live inputs into rows[]
+  var tbody = document.getElementById('vItemsBody');
+  if (tbody) {
+    Array.from(tbody.rows).forEach(function(tr, i) {
+      if (!rows[i]) return;
+      var inputs = tr.querySelectorAll('input, textarea');
+      // order: name, artnr, mfr, qty, unit, weight, cost
+      if (inputs[0]) rows[i].name   = inputs[0].value;
+      if (inputs[1]) rows[i].artnr  = inputs[1].value;
+      if (inputs[2]) rows[i].mfr    = inputs[2].value;
+      if (inputs[3]) rows[i].qty    = parseFloat(inputs[3].value) || 0;
+      if (inputs[4]) rows[i].unit   = inputs[4].value;
+      if (inputs[5]) rows[i].weight = parseFloat(inputs[5].value) || 0;
+      if (inputs[6]) rows[i].cost   = parseFloat(inputs[6].value) || 0;
+    });
+  }
+
+  // Step 2: re-render so DOM matches rows[]
+  render();
+
+  // Step 3: after render completes, open print window
+  setTimeout(function() {
+    var doc = document.querySelector('.doc');
+    if (!doc) { alert('Fehler: Dokument nicht gefunden'); return; }
+
+    // Clone doc
+    var clone = doc.cloneNode(true);
+
+    // Replace all inputs/textareas with plain text spans
+    clone.querySelectorAll('input, textarea, select').forEach(function(el) {
+      var span = document.createElement('span');
+      span.textContent = el.tagName === 'SELECT'
+        ? (el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : '')
+        : (el.value || '');
+      span.style.cssText = 'font-family:inherit;font-size:inherit;color:inherit;white-space:pre-wrap;word-break:break-word;display:block;width:100%;';
+      el.parentNode.replaceChild(span, el);
+    });
+
+    // Remove UI elements
+    clone.querySelectorAll('button, .btn-add-inline, .btn-proforma').forEach(function(el){ el.remove(); });
+
+    // Hide cost column
+    clone.querySelectorAll('.col-cost').forEach(function(el){ el.style.display = 'none'; });
+
+    // Get styles
+    var styles = Array.from(document.querySelectorAll('style'))
+      .map(function(s){ return s.outerHTML; }).join('\n');
+
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8">' + styles +
+      '<style>' +
+      'body{background:white!important;margin:0;padding:0;}' +
+      '.editor{display:none!important;}' +
+      '.col-cost{display:none!important;}' +
+      '@media print{@page{margin:10mm;size:A4;}}' +
+      '</style></head><body>' +
+      clone.outerHTML +
+      '</body></html>';
+
+    var win = window.open('', '_blank');
+    if (!win) {
+      alert('Bitte Popups erlauben! / Please allow popups!');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(function(){ win.print(); }, 800);
+  }, 200);
+}
+</script>
+</body>
+</html>
